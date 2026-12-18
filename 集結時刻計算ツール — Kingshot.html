@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>集結時刻計算ツール — Kingshot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eaf4fb; --bg-alt: #dceefb; --panel: #ffffff; --panel-2: #f0f8ff;
+    --panel-3: #e3f0fa; --line: #bcd9ec; --gold: #3b82c4; --gold-bright: #2563a8;
+    --ink: #1e3a5c; --ink-dim: #6c8aa3; --accent-ink: #ffffff; --radius: 4px; --radius-lg: 6px;
+  }
+  :root { color-scheme: light; }
+  :root[data-theme="light"] {
+    --bg: #eaf4fb; --bg-alt: #dceefb; --panel: #ffffff; --panel-2: #f0f8ff;
+    --panel-3: #e3f0fa; --line: #bcd9ec; --gold: #3b82c4; --gold-bright: #2563a8;
+    --ink: #1e3a5c; --ink-dim: #6c8aa3; --accent-ink: #ffffff; color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b1622; --bg-alt: #0f1e2e; --panel: #142839; --panel-2: #1b3348;
+    --panel-3: #1a2f42; --line: #2b4a63; --gold: #5aa9e6; --gold-bright: #7ec4f5;
+    --ink: #e6f1fa; --ink-dim: #8fb0c7; --accent-ink: #062338; color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #eaf4fb; --bg-alt: #dceefb; --panel: #ffffff; --panel-2: #f0f8ff;
+      --panel-3: #e3f0fa; --line: #bcd9ec; --gold: #3b82c4; --gold-bright: #2563a8;
+      --ink: #1e3a5c; --ink-dim: #6c8aa3; --accent-ink: #ffffff; color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter', -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    min-height: 100vh; }
+  body { background-image: linear-gradient(180deg, var(--bg-alt) 0%, var(--bg) 320px); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 28px 18px 60px; }
+  header.top { display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 22px; border-bottom: 1px solid var(--line); padding-bottom: 16px; gap: 10px; }
+  header.top h1 { font-family: 'Cinzel', serif; font-weight: 700; font-size: 20px;
+    letter-spacing: 0.01em; margin: 0; color: var(--gold-bright); }
+  header.top .sub { font-size: 11px; color: var(--ink-dim); margin-top: 4px; }
+  .top-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .top-controls-row { display: flex; gap: 6px; }
+  .theme-btn, .lang-select { background: none; border: 1px solid var(--line); color: var(--ink-dim);
+    border-radius: var(--radius); padding: 5px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .lang-select { color: var(--ink); }
+  .theme-btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .dest-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 18px; margin-bottom: 18px; }
+  .dest-top { display: flex; gap: 10px; margin-bottom: 14px; }
+  .dest-name-input { flex: 1; background: var(--panel-2); border: 1px solid var(--line); color: var(--gold-bright);
+    padding: 9px 12px; border-radius: var(--radius); font-size: 16px; font-weight: 700; font-family: 'Cinzel', serif;
+    min-width: 0; }
+  .dest-name-input::placeholder { color: var(--ink-dim); font-weight: 400; font-family: 'Inter', sans-serif; }
+  .dest-remove-btn { background: none; border: 1px solid var(--line); color: var(--ink-dim);
+    width: 38px; border-radius: var(--radius); cursor: pointer; font-size: 16px; flex-shrink: 0; }
+  .dest-remove-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+  .label { font-size: 13px; color: var(--ink-dim); margin-bottom: 8px; display: block; }
+  .label-note { font-size: 11px; color: var(--ink-dim); margin-left: 8px; }
+  .utc-badge { font-size: 10px; letter-spacing: 0.04em; color: var(--gold); border: 1px solid var(--line);
+    border-radius: 20px; padding: 2px 8px; margin-left: 6px; }
+  .date-note { font-size: 11px; color: var(--ink-dim); margin-top: 6px; }
+
+  input[type="time"] { background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    padding: 9px 10px; border-radius: var(--radius); font-size: 15px; font-family: inherit; width: 100%; }
+
+  .quick-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-dim);
+    padding: 7px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+  .chip:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .chip.active { background: var(--gold); border-color: var(--gold); color: var(--accent-ink); font-weight: 600; }
+  .chip.mini { padding: 5px 10px; font-size: 12px; }
+  .duration-row { gap: 4px; }
+  .duration-row .duration-label { white-space: nowrap; margin-right: 0; }
+  .duration-row .time-field input { width: 46px; }
+  .duration-row .quick-row { flex-wrap: nowrap; gap: 4px; }
+  .duration-row .chip.mini { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  @media (max-width: 420px) {
+    .wrap { padding-left: 12px; padding-right: 12px; }
+    .dest-card { padding: 14px; }
+    .leader-card { padding: 10px; }
+  }
+
+  .btn.wine { background: #f6dfe1; border-color: #d9a3a9; color: #7a2635; }
+  .btn.wine:hover { background: #f0cdd1; border-color: #b5495a; color: #7a2635; }
+  .add-row .btn.wine { width: 100%; padding: 10px; font-size: 13px; }
+
+  .btn { background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    padding: 9px 14px; border-radius: var(--radius); font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .btn.primary { background: var(--gold); border-color: var(--gold); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { background: var(--gold-bright); color: var(--accent-ink); }
+  .btn.small { padding: 6px 10px; font-size: 12px; }
+
+  .prep-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--ink-dim); }
+  .prep-row .time-field input { width: 64px; }
+
+  .assembly-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+  .results-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .leader-results { display: flex; flex-direction: column; gap: 6px; }
+  .leader-result-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
+  .leader-result-row .name { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .leader-result-row .time { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px; color: var(--gold-bright); letter-spacing: 0.02em; white-space: nowrap; }
+
+  .leaders-block { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .section-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; gap: 8px; flex-wrap: wrap; }
+  .section-title h3 { font-family: 'Cinzel', serif; font-weight: 500; font-size: 14px;
+    letter-spacing: 0.03em; color: var(--ink-dim); margin: 0; }
+
+  .leader-cards { display: flex; flex-direction: column; gap: 8px; }
+  .leader-card { background: var(--panel-3); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; position: relative; }
+  .leader-top { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .leader-check, .delay-check { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--gold); cursor: pointer; }
+  .name-input { flex: 1; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    padding: 8px 10px; border-radius: var(--radius); font-size: 14px; font-weight: 600; font-family: inherit; min-width: 0; }
+  .name-input::placeholder { color: var(--ink-dim); font-weight: 400; }
+  .remove-btn { background: none; border: 1px solid var(--line); color: var(--ink-dim);
+    width: 32px; border-radius: var(--radius); cursor: pointer; font-size: 14px; flex-shrink: 0; }
+  .remove-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+  .march-row, .delay-row, .duration-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .delay-row, .duration-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .march-row .march-label, .delay-toggle, .duration-row .duration-label { font-size: 12px; color: var(--ink-dim); margin-right: 2px; }
+  .delay-toggle { display: inline-flex; align-items: center; gap: 6px; }
+  .time-field { display: flex; align-items: center; gap: 3px; }
+  .time-field input { width: 52px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    padding: 6px 4px; border-radius: var(--radius); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px; text-align: center; }
+  .time-field span { font-size: 11px; color: var(--ink-dim); }
+
+  .add-row { margin-top: 10px; }
+  .add-btn { width: 100%; background: none; border: 1px dashed var(--line); color: var(--ink-dim);
+    padding: 10px; border-radius: var(--radius-lg); cursor: pointer; font-size: 13px; }
+  .add-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+  .add-dest-btn { width: 100%; background: none; border: 1px dashed var(--gold); color: var(--gold-bright);
+    padding: 14px; border-radius: var(--radius-lg); cursor: pointer; font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .add-dest-btn:hover { background: var(--panel-2); }
+
+  .empty-state { text-align: center; color: var(--ink-dim); font-size: 13px; padding: 20px 10px;
+    border: 1px dashed var(--line); border-radius: var(--radius-lg); }
+
+  .leader-removed { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; background: var(--panel-2); border: 1px dashed var(--gold); border-radius: var(--radius);
+    font-size: 12px; color: var(--ink-dim); }
+  .undo-actions { display: flex; gap: 6px; }
+  .copy-btn { position: relative; }
+  .copy-toast { position: absolute; top: -30px; right: 0; background: var(--gold); color: var(--accent-ink);
+    font-size: 11px; padding: 4px 8px; border-radius: var(--radius); opacity: 0; transition: opacity 0.2s;
+    pointer-events: none; white-space: nowrap; }
+  .copy-toast.show { opacity: 1; }
+
+  footer.note { margin-top: 10px; font-size: 12px; color: var(--ink-dim); line-height: 1.6;
+    border-top: 1px solid var(--line); padding-top: 14px; }
+
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .info-btn { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--gold);
+    background: none; color: var(--gold); font-size: 13px; font-weight: 700; font-style: italic;
+    font-family: Georgia, 'Times New Roman', serif; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; padding: 0; line-height: 1; flex-shrink: 0; }
+  .info-btn:hover { background: var(--gold); color: var(--accent-ink); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(10, 20, 30, 0.55);
+    display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
+  .modal-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    max-width: 460px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 24px 20px 20px;
+    position: relative; }
+  .modal-close { position: absolute; top: 10px; right: 10px; background: none; border: none;
+    color: var(--ink-dim); font-size: 20px; cursor: pointer; line-height: 1; padding: 4px; }
+  .modal-close:hover { color: var(--gold-bright); }
+  .modal-body p { font-size: 13px; color: var(--ink); line-height: 1.7; margin: 0 0 14px;
+    white-space: pre-line; }
+  .modal-body p:last-child { margin-bottom: 0; }
+  .modal-body h4 { font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-bright); margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-row">
+      <h1 id="titleText">集結時刻計算ツール</h1>
+      <button class="info-btn" id="infoBtn" type="button" aria-label="Info">i</button>
+    </div>
+    <div class="top-controls">
+      <div class="top-controls-row">
+        <select class="lang-select" id="langSelect" aria-label="Language">
+          <option value="ja">日本語</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <button class="theme-btn" id="themeToggle" type="button">表示切替</button>
+    </div>
+  </header>
+
+  <div id="destinationsWrap"></div>
+
+  <div class="empty-state" id="emptyState" style="display:none;"></div>
+
+  <button class="add-dest-btn" id="addDest" type="button">＋ 目的地を追加</button>
+
+  <footer class="note" id="footerNote"></footer>
+
+  <div class="modal-overlay" id="infoModal" style="display:none;">
+    <div class="modal-box">
+      <button class="modal-close" id="infoClose" type="button" aria-label="Close">×</button>
+      <div class="modal-body" id="infoBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'kingshot-rally-timer-v9';
+  const DEFAULT_DEST_NAME = 'Castle';
+
+  const I18N = {
+    ja: {
+      title: '集結時刻計算ツール',
+      subtitle: 'Kingshot 行軍計算 (UTC)',
+      themeToggle: '表示切替',
+      arrivalLabel: '到着時刻(目標)',
+      arrivalNote: '(設定不要)',
+      destNameHint: '目的地名を入力',
+      prepLabel: '準備時間',
+      prepUnit: '分',
+      calcStartBtn: '集結開始時刻を計算',
+      assemblyDurationLabel: '集結時間',
+      assemblyOption: (n) => `${n}分`,
+      durationUnit: '分',
+      leadersTitle: 'ラリーリーダー',
+      resultsTitle: '各ラリーリーダーの集結開始時刻',
+      copyBtn: '時刻をコピー',
+      copyToast: 'コピーしました',
+      addLeaderBtn: '＋ ラリーリーダーを追加',
+      undoText: (name) => `「${name}」を削除しました`,
+      undoBtn: '元に戻す',
+      dismissBtn: '閉じる',
+      addDestBtn: '＋ 目的地を追加',
+      emptyDest: '目的地がまだありません。上のボタンから追加してください。',
+      marchLabel: '行軍時間',
+      delayLabel: '遅延',
+      minUnit: '分',
+      secUnit: '秒',
+      nameAria: 'ラリーリーダー名',
+      namePlaceholder: 'ラリーリーダー名',
+      includeAria: 'コピーに含める',
+      delayCheckAria: '遅延を有効にする',
+      destNamePlaceholder: '目的地名',
+      destNameAria: '目的地名',
+      removeAria: '削除',
+      minAria: '分',
+      secAria: '秒',
+      footer: '',
+      infoParagraphs: [
+        '# 使い方',
+        'ラリーリーダー名・集結時間・目的地までの行軍時間を入力し、「集結開始時刻を計算」ボタンを押します。到着時間は設定不要です。',
+        'ボタンを押すと現在時刻と入力した数値をもとにラリーリーダー全員が同時に到着するよう集結開始時刻を計算・表示します。',
+        '到着時刻\n=現在時刻+(集結時間+行軍時間)+準備時間\n(集結時間+行軍時間は一番長いラリーリーダーのものを参照)',
+        '表示された時刻は「時刻をコピー」ボタンでコピーしチャットで知らせることができます。',
+        '一部ラリーリーダーの到着時間を遅らせたい場合は「遅延」にチェックを入れ、遅延時間を指定してください。',
+        '入力内容はそれぞれの端末に保存されます。',
+      ],
+      defaultLeader: (n) => `ラリーリーダー${n}`,
+      shareHeader: (name) => `${name ? name + ' ' : ''}集結開始時間`,
+      shareCollectionStart: (name, t) => `${name}: ${t} UTC`,
+    },
+    en: {
+      title: 'Rally Time Calculator',
+      subtitle: 'Kingshot March Calculator (UTC)',
+      themeToggle: 'Toggle theme',
+      arrivalLabel: 'Target Arrival Time',
+      arrivalNote: '(no need to set)',
+      destNameHint: 'Enter destination name',
+      prepLabel: 'Preparation Time',
+      prepUnit: 'min',
+      calcStartBtn: 'Calculate Rally Start Time',
+      assemblyDurationLabel: 'Rally Duration',
+      assemblyOption: (n) => `${n} min`,
+      durationUnit: '',
+      leadersTitle: 'Rally Leaders',
+      resultsTitle: 'Rally Start Time per Leader',
+      copyBtn: 'Copy Times',
+      copyToast: 'Copied',
+      addLeaderBtn: '+ Add Rally Leader',
+      undoText: (name) => `Removed "${name}"`,
+      undoBtn: 'Undo',
+      dismissBtn: 'Dismiss',
+      addDestBtn: '+ Add Destination',
+      emptyDest: 'No destinations yet. Add one above.',
+      marchLabel: 'March Time',
+      delayLabel: 'Delay',
+      minUnit: 'min',
+      secUnit: 'sec',
+      nameAria: 'Rally Leader name',
+      namePlaceholder: 'Rally Leader name',
+      includeAria: 'Include in copy',
+      delayCheckAria: 'Enable delay',
+      destNamePlaceholder: 'Destination name',
+      destNameAria: 'Destination name',
+      removeAria: 'Remove',
+      minAria: 'Minutes',
+      secAria: 'Seconds',
+      footer: '',
+      infoParagraphs: [
+        '# How to use',
+        'Enter each Rally Leader\u2019s name, rally duration, and march time to the destination, then press "Calculate Rally Start Time." You don\u2019t need to set the arrival time.',
+        'Pressing the button calculates and displays Rally Start Time per Leader based on the current time and the values you entered, so everyone arrives together.',
+        'Arrival time\n= current time + (rally duration + march time) + preparation time\n(The longest rally duration + march time among the Rally Leaders is used.)',
+        'You can copy the displayed times with "Copy Times" and share them in chat.',
+        'If you want to delay a specific Rally Leader\u2019s arrival, check "Delay" and enter the delay time.',
+        'Your input is saved on each device.',
+      ],
+      defaultLeader: (n) => `Rally Leader ${n}`,
+      shareHeader: (name) => `${name ? name + ' ' : ''}Rally Start Time`,
+      shareCollectionStart: (name, t) => `${name}: ${t} UTC`,
+    }
+  };
+
+  const destinationsWrap = document.getElementById('destinationsWrap');
+  const emptyState = document.getElementById('emptyState');
+  const langSelect = document.getElementById('langSelect');
+
+  let state = { lang: 'ja', destinations: [] };
+
+  function t() { return I18N[state.lang] || I18N.ja; }
+
+  function cryptoId() { return 'x' + Math.random().toString(36).slice(2, 10); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.destinations)) {
+          parsed.destinations.forEach(d => { d.leaders = (d.leaders || []).filter(x => !x.removed); });
+          return parsed;
+        }
+      }
+    } catch (e) { /* storage unavailable, use defaults */ }
+    const lang = 'en';
+    const tr = I18N[lang];
+    return {
+      lang,
+      destinations: [
+        {
+          id: cryptoId(), name: DEFAULT_DEST_NAME, targetArrival: null,
+          leaders: [
+            { id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 },
+            { id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 }
+          ]
+        }
+      ]
+    };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { /* ignore quota / privacy-mode errors */ }
+  }
+
+  function toTimeValue(date) {
+    return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
+  }
+
+  function resolveTimeValue(hhmmss) {
+    if (!hhmmss) return null;
+    const m = hhmmss.match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return null;
+    const [, H, Mi, S] = m;
+    const now = new Date();
+    const base = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), +H, +Mi, S ? +S : 0));
+    const dayMs = 86400000;
+    const diff = base.getTime() - now.getTime();
+    if (diff < -12 * 3600 * 1000) return new Date(base.getTime() + dayMs);
+    if (diff > 12 * 3600 * 1000) return new Date(base.getTime() - dayMs);
+    return base;
+  }
+
+  function formatUTC(date) {
+    return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
+  }
+
+  function marchSeconds(p) { return (Number(p.m) || 0) * 60 + (Number(p.s) || 0); }
+  function delaySeconds(p) { return (Number(p.delayM) || 0) * 60 + (Number(p.delayS) || 0); }
+
+  // collection (rally) start = targetArrival + delay - march - assemblyDuration(shared)
+  function collectionStartFor(targetArrival, assemblyMin, p) {
+    if (!targetArrival) return null;
+    let ms = targetArrival.getTime();
+    if (p.delayEnabled) ms += delaySeconds(p) * 1000;
+    ms -= marchSeconds(p) * 1000;
+    ms -= Math.round((Number(assemblyMin) || 0) * 60) * 1000;
+    return new Date(ms);
+  }
+
+  function escapeAttr(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  function showToast(toastEl) {
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 1500);
+  }
+
+  function copyToClipboard(text, toastEl) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(toastEl)).catch(() => fallbackCopy(text, toastEl));
+    } else {
+      fallbackCopy(text, toastEl);
+    }
+  }
+
+  function fallbackCopy(text, toastEl) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(toastEl);
+    } catch (e) { /* clipboard unavailable */ }
+  }
+
+  function renderAll() {
+    const tr = t();
+    document.documentElement.lang = state.lang;
+    document.getElementById('titleText').textContent = tr.title;
+    document.getElementById('themeToggle').textContent = tr.themeToggle;
+    document.getElementById('addDest').textContent = tr.addDestBtn;
+    document.getElementById('footerNote').textContent = tr.footer;
+    document.title = tr.title + ' — Kingshot';
+
+    destinationsWrap.innerHTML = '';
+    emptyState.style.display = state.destinations.length === 0 ? 'block' : 'none';
+    emptyState.textContent = tr.emptyDest;
+
+    state.destinations.forEach((dest) => renderDestination(dest));
+  }
+
+  function renderDestination(dest) {
+    const tr = t();
+    const el = document.createElement('div');
+    el.className = 'dest-card';
+
+    el.innerHTML = `
+      <div class="dest-top" style="justify-content:flex-end;">
+        <button class="dest-remove-btn" type="button" aria-label="${tr.removeAria}">×</button>
+      </div>
+      <label class="label">${tr.arrivalLabel}<span class="utc-badge">UTC</span><span class="label-note">${tr.arrivalNote}</span></label>
+      <input type="time" class="arrival-input" step="1">
+
+      <div class="prep-row">
+        <span>${tr.prepLabel}</span>
+        <div class="time-field"><input type="number" min="0" step="any" inputmode="decimal" value="1" class="prep-value" aria-label="${tr.prepLabel}"><span>${tr.prepUnit}</span></div>
+      </div>
+
+      <div class="add-row">
+        <button class="btn wine calc-start-btn" type="button">${tr.calcStartBtn}</button>
+      </div>
+
+      <div class="results-block">
+        <div class="section-title">
+          <h3>${tr.resultsTitle}</h3>
+          <div class="copy-btn">
+            <button class="btn primary small copy-btn-inner" type="button">${tr.copyBtn}</button>
+            <div class="copy-toast">${tr.copyToast}</div>
+          </div>
+        </div>
+        <div class="leader-results"></div>
+      </div>
+
+      <div class="leaders-block">
+        <div class="section-title">
+          <h3>${tr.leadersTitle}</h3>
+        </div>
+        <div class="leader-cards"></div>
+        <div class="add-row">
+          <button class="add-btn add-leader-btn" type="button">${tr.addLeaderBtn}</button>
+        </div>
+      </div>
+    `;
+    destinationsWrap.appendChild(el);
+
+    const removeDestBtn = el.querySelector('.dest-remove-btn');
+    const arrivalInput = el.querySelector('.arrival-input');
+    const calcStartBtn = el.querySelector('.calc-start-btn');
+    const prepValue = el.querySelector('.prep-value');
+    const leaderCardsWrap = el.querySelector('.leader-cards');
+    const leaderResultsWrap = el.querySelector('.leader-results');
+    const addLeaderBtn = el.querySelector('.add-leader-btn');
+    const copyBtnInner = el.querySelector('.copy-btn-inner');
+    const copyToastInner = el.querySelector('.copy-toast');
+
+    removeDestBtn.addEventListener('click', () => {
+      state.destinations = state.destinations.filter(d => d.id !== dest.id);
+      saveState(); renderAll();
+    });
+
+    if (dest.targetArrival) {
+      arrivalInput.value = dest.targetArrival;
+    } else {
+      const d = new Date(Date.now() + 360 * 1000);
+      d.setMilliseconds(0);
+      dest.targetArrival = toTimeValue(d);
+      arrivalInput.value = dest.targetArrival;
+      saveState();
+    }
+
+    arrivalInput.addEventListener('input', () => {
+      dest.targetArrival = arrivalInput.value;
+      saveState(); renderResults();
+    });
+
+    if (dest.prepMin === undefined) dest.prepMin = 1;
+    prepValue.value = dest.prepMin;
+    prepValue.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      dest.prepMin = isNaN(v) || v < 0 ? 0 : v;
+      saveState();
+    });
+
+    calcStartBtn.addEventListener('click', () => {
+      // Only leaders that are checked take part in the calculation (fall back to all if none are checked).
+      const activeLeaders = dest.leaders.filter(p => !p.removed);
+      const checkedLeaders = activeLeaders.filter(p => p.checked);
+      const leaders = checkedLeaders.length ? checkedLeaders : activeLeaders;
+
+      // Target arrival = now + (longest rally duration + march time among leaders) + preparation time.
+      const longestSec = leaders.length
+        ? Math.max(...leaders.map(p => (Number(p.assemblyMin) || 0) * 60 + marchSeconds(p)))
+        : 5 * 60;
+      const offsetSec = longestSec + (Number(dest.prepMin) || 0) * 60;
+      const target = new Date(Date.now() + Math.round(offsetSec) * 1000);
+      target.setMilliseconds(0);
+
+      const val = toTimeValue(target);
+      arrivalInput.value = val;
+      dest.targetArrival = val;
+      saveState(); renderResults();
+    });
+
+    function renderResults() {
+      const tr2 = t();
+      leaderResultsWrap.innerHTML = '';
+      const targetArrival = resolveTimeValue(arrivalInput.value);
+      const rows = dest.leaders.map((p, idx) => {
+        const displayName = p.name || tr2.defaultLeader(idx + 1);
+        const start = targetArrival ? collectionStartFor(targetArrival, p.assemblyMin, p) : null;
+        return { displayName, start, checked: p.checked, removed: p.removed };
+      }).filter(r => r.checked && !r.removed);
+      if (targetArrival) {
+        rows.sort((a, b) => a.start.getTime() - b.start.getTime());
+      }
+      rows.forEach(({ displayName, start }) => {
+        const row = document.createElement('div');
+        row.className = 'leader-result-row';
+        const timeText = start ? formatUTC(start) + ' UTC' : '—';
+        row.innerHTML = `<span class="name">${escapeAttr(displayName)}</span><span class="time">${timeText}</span>`;
+        leaderResultsWrap.appendChild(row);
+      });
+    }
+
+    function renderLeaders() {
+      const tr2 = t();
+      leaderCardsWrap.innerHTML = '';
+      dest.leaders.forEach((p, pIdx) => {
+        if (p.removed) {
+          const ph = document.createElement('div');
+          ph.className = 'leader-removed';
+          const label = document.createElement('span');
+          label.className = 'undo-text';
+          label.textContent = tr2.undoText(p.name || tr2.defaultLeader(pIdx + 1));
+          const btns = document.createElement('div');
+          btns.className = 'undo-actions';
+          const undo = document.createElement('button');
+          undo.type = 'button'; undo.className = 'btn small primary'; undo.textContent = tr2.undoBtn;
+          undo.addEventListener('click', () => { p.removed = false; saveState(); renderLeaders(); renderResults(); });
+          const dismiss = document.createElement('button');
+          dismiss.type = 'button'; dismiss.className = 'btn small'; dismiss.textContent = tr2.dismissBtn;
+          dismiss.addEventListener('click', () => {
+            dest.leaders = dest.leaders.filter(x => x.id !== p.id);
+            saveState(); renderLeaders(); renderResults();
+          });
+          btns.appendChild(undo); btns.appendChild(dismiss);
+          ph.appendChild(label); ph.appendChild(btns);
+          leaderCardsWrap.appendChild(ph);
+          return;
+        }
+        if (p.checked === undefined) p.checked = true;
+        if (p.delayEnabled === undefined) p.delayEnabled = false;
+        if (p.delayM === undefined) p.delayM = 0;
+        if (p.delayS === undefined) p.delayS = 0;
+        if (p.assemblyMin === undefined) p.assemblyMin = 5;
+        const card = document.createElement('div');
+        card.className = 'leader-card';
+        card.innerHTML = `
+          <div class="leader-top">
+            <input type="checkbox" class="leader-check" ${p.checked ? 'checked' : ''} aria-label="${tr2.includeAria}">
+            <input class="name-input" type="text" value="${escapeAttr(p.name)}" maxlength="24" placeholder="${tr2.namePlaceholder}" aria-label="${tr2.nameAria}">
+            <button class="remove-btn" type="button" aria-label="${tr2.removeAria}">×</button>
+          </div>
+          <div class="march-row">
+            <span class="march-label">${tr2.marchLabel}</span>
+            <div class="time-field"><input type="number" min="0" max="99" value="${p.m}" class="f-m" aria-label="${tr2.minAria}"><span>${tr2.minUnit}</span></div>
+            <div class="time-field"><input type="number" min="0" max="59" value="${p.s}" class="f-s" aria-label="${tr2.secAria}"><span>${tr2.secUnit}</span></div>
+          </div>
+          <div class="duration-row">
+            <span class="duration-label">${tr2.assemblyDurationLabel}</span>
+            <div class="time-field"><input type="number" min="0" step="any" inputmode="decimal" value="${p.assemblyMin}" class="f-asm" aria-label="${tr2.assemblyDurationLabel}">${tr2.durationUnit ? `<span>${tr2.durationUnit}</span>` : ''}</div>
+            <div class="quick-row leader-duration-quick" style="margin-top:0;">
+              <button class="chip mini" data-assembly="1" type="button">${tr2.assemblyOption(1)}</button>
+              <button class="chip mini" data-assembly="3" type="button">${tr2.assemblyOption(3)}</button>
+              <button class="chip mini" data-assembly="5" type="button">${tr2.assemblyOption(5)}</button>
+            </div>
+          </div>
+          <div class="delay-row">
+            <label class="delay-toggle">
+              <input type="checkbox" class="delay-check" ${p.delayEnabled ? 'checked' : ''} aria-label="${tr2.delayCheckAria}">
+              <span>${tr2.delayLabel}</span>
+            </label>
+            <div class="time-field"><input type="number" min="0" max="99" value="${p.delayM}" class="f-dm" aria-label="${tr2.minAria}"><span>${tr2.minUnit}</span></div>
+            <div class="time-field"><input type="number" min="0" max="59" value="${p.delayS}" class="f-ds" aria-label="${tr2.secAria}"><span>${tr2.secUnit}</span></div>
+          </div>
+        `;
+        leaderCardsWrap.appendChild(card);
+
+        card.querySelector('.leader-check').addEventListener('change', (e) => { p.checked = e.target.checked; saveState(); renderResults(); });
+        card.querySelector('.name-input').addEventListener('input', (e) => { p.name = e.target.value; saveState(); renderResults(); });
+        card.querySelector('.f-m').addEventListener('input', (e) => { p.m = e.target.value; saveState(); renderResults(); });
+        card.querySelector('.f-s').addEventListener('input', (e) => { p.s = e.target.value; saveState(); renderResults(); });
+        const durationChips = card.querySelectorAll('.leader-duration-quick .chip');
+        const asmInput = card.querySelector('.f-asm');
+        const refreshDurationChips = () => {
+          durationChips.forEach(c => c.classList.toggle('active', Number(c.dataset.assembly) === Number(p.assemblyMin)));
+        };
+        refreshDurationChips();
+        durationChips.forEach((chip) => {
+          chip.addEventListener('click', () => {
+            p.assemblyMin = Number(chip.dataset.assembly);
+            asmInput.value = p.assemblyMin;
+            refreshDurationChips();
+            saveState(); renderResults();
+          });
+        });
+        asmInput.addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          p.assemblyMin = isNaN(v) || v < 0 ? 0 : v;
+          refreshDurationChips();
+          saveState(); renderResults();
+        });
+        card.querySelector('.delay-check').addEventListener('change', (e) => { p.delayEnabled = e.target.checked; saveState(); renderResults(); });
+        card.querySelector('.f-dm').addEventListener('input', (e) => { p.delayM = e.target.value; saveState(); renderResults(); });
+        card.querySelector('.f-ds').addEventListener('input', (e) => { p.delayS = e.target.value; saveState(); renderResults(); });
+        card.querySelector('.remove-btn').addEventListener('click', () => {
+          p.removed = true;   // soft delete: shown as an "undo" row in the same place
+          saveState(); renderLeaders(); renderResults();
+        });
+      });
+    }
+
+    addLeaderBtn.addEventListener('click', () => {
+      const tr2 = t();
+      dest.leaders.push({ id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 });
+      saveState(); renderLeaders(); renderResults();
+    });
+
+    copyBtnInner.addEventListener('click', () => {
+      const tr2 = t();
+      const targetArrival = resolveTimeValue(arrivalInput.value);
+      const lines = [];
+      lines.push(tr2.shareHeader(''));
+      const entries = dest.leaders
+        .filter(p => targetArrival && p.checked && !p.removed)
+        .map(p => ({ name: p.name, start: collectionStartFor(targetArrival, p.assemblyMin, p) }))
+        .sort((a, b) => a.start.getTime() - b.start.getTime());
+      entries.forEach(({ name, start }) => {
+        lines.push(tr2.shareCollectionStart(name, formatUTC(start)));
+      });
+      copyToClipboard(lines.join('\n'), copyToastInner);
+    });
+
+    renderLeaders();
+    renderResults();
+   
+  }
+
+  document.getElementById('addDest').addEventListener('click', () => {
+    const tr = t();
+    state.destinations.push({
+      id: cryptoId(), name: '', targetArrival: null,
+      leaders: [{ id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 }]
+    });
+    saveState(); renderAll();
+  });
+
+  langSelect.addEventListener('change', () => {
+    state.lang = langSelect.value;
+    saveState(); renderAll();
+  });
+
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.addEventListener('click', () => {
+    const root = document.documentElement;
+    const current = root.getAttribute('data-theme');
+    if (current === 'dark') root.setAttribute('data-theme', 'light');
+    else if (current === 'light') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', 'dark');
+  });
+
+  const infoBtn = document.getElementById('infoBtn');
+  const infoModal = document.getElementById('infoModal');
+  const infoBody = document.getElementById('infoBody');
+  const infoClose = document.getElementById('infoClose');
+  function openInfo() {
+    const tr = t();
+    infoBody.innerHTML = (tr.infoParagraphs || []).map(p => p.startsWith('# ') ? `<h4>${escapeAttr(p.slice(2))}</h4>` : `<p>${escapeAttr(p)}</p>`).join('');
+    infoModal.style.display = 'flex';
+  }
+  function closeInfo() { infoModal.style.display = 'none'; }
+  infoBtn.addEventListener('click', openInfo);
+  infoClose.addEventListener('click', closeInfo);
+  infoModal.addEventListener('click', (e) => { if (e.target === infoModal) closeInfo(); });
+
+  // init
+  state = loadState();
+  if (!state.lang) state.lang = 'en';
+  langSelect.value = state.lang;
+  renderAll();
+})();
+</script>
+</body>
+</html>
