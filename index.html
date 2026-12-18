@@ -62,6 +62,7 @@
   .dest-remove-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
 
   .label { font-size: 13px; color: var(--ink-dim); margin-bottom: 8px; display: block; }
+  .label-note { font-size: 11px; color: var(--ink-dim); margin-left: 8px; }
   .utc-badge { font-size: 10px; letter-spacing: 0.04em; color: var(--gold); border: 1px solid var(--line);
     border-radius: 20px; padding: 2px 8px; margin-left: 6px; }
   .date-note { font-size: 11px; color: var(--ink-dim); margin-top: 6px; }
@@ -75,6 +76,16 @@
   .chip:hover { border-color: var(--gold); color: var(--gold-bright); }
   .chip.active { background: var(--gold); border-color: var(--gold); color: var(--accent-ink); font-weight: 600; }
   .chip.mini { padding: 5px 10px; font-size: 12px; }
+  .duration-row { gap: 4px; }
+  .duration-row .duration-label { white-space: nowrap; margin-right: 0; }
+  .duration-row .time-field input { width: 46px; }
+  .duration-row .quick-row { flex-wrap: nowrap; gap: 4px; }
+  .duration-row .chip.mini { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  @media (max-width: 420px) {
+    .wrap { padding-left: 12px; padding-right: 12px; }
+    .dest-card { padding: 14px; }
+    .leader-card { padding: 10px; }
+  }
 
   .btn.wine { background: #f6dfe1; border-color: #d9a3a9; color: #7a2635; }
   .btn.wine:hover { background: #f0cdd1; border-color: #b5495a; color: #7a2635; }
@@ -87,12 +98,8 @@
   .btn.primary:hover { background: var(--gold-bright); color: var(--accent-ink); }
   .btn.small { padding: 6px 10px; font-size: 12px; }
 
-  .secadjust-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
-  .secadjust-row .delay-toggle { font-size: 13px; color: var(--ink-dim); }
-
-  .customarrival-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--ink-dim); }
-  .customarrival-check { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--gold); cursor: pointer; }
-  .customarrival-row .time-field input { width: 64px; }
+  .prep-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--ink-dim); }
+  .prep-row .time-field input { width: 64px; }
 
   .assembly-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 
@@ -121,9 +128,9 @@
     width: 32px; border-radius: var(--radius); cursor: pointer; font-size: 14px; flex-shrink: 0; }
   .remove-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
 
-  .march-row, .delay-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .delay-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
-  .march-row .march-label, .delay-toggle { font-size: 12px; color: var(--ink-dim); margin-right: 2px; }
+  .march-row, .delay-row, .duration-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .delay-row, .duration-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .march-row .march-label, .delay-toggle, .duration-row .duration-label { font-size: 12px; color: var(--ink-dim); margin-right: 2px; }
   .delay-toggle { display: inline-flex; align-items: center; gap: 6px; }
   .time-field { display: flex; align-items: center; gap: 3px; }
   .time-field input { width: 52px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
@@ -142,6 +149,10 @@
   .empty-state { text-align: center; color: var(--ink-dim); font-size: 13px; padding: 20px 10px;
     border: 1px dashed var(--line); border-radius: var(--radius-lg); }
 
+  .leader-removed { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; background: var(--panel-2); border: 1px dashed var(--gold); border-radius: var(--radius);
+    font-size: 12px; color: var(--ink-dim); }
+  .undo-actions { display: flex; gap: 6px; }
   .copy-btn { position: relative; }
   .copy-toast { position: absolute; top: -30px; right: 0; background: var(--gold); color: var(--accent-ink);
     font-size: 11px; padding: 4px 8px; border-radius: var(--radius); opacity: 0; transition: opacity 0.2s;
@@ -169,6 +180,7 @@
   .modal-body p { font-size: 13px; color: var(--ink); line-height: 1.7; margin: 0 0 14px;
     white-space: pre-line; }
   .modal-body p:last-child { margin-bottom: 0; }
+  .modal-body h4 { font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-bright); margin: 0 0 12px; }
 </style>
 </head>
 <body>
@@ -218,18 +230,22 @@
       subtitle: 'Kingshot 行軍計算 (UTC)',
       themeToggle: '表示切替',
       arrivalLabel: '到着時刻(目標)',
+      arrivalNote: '(設定不要)',
       destNameHint: '目的地名を入力',
-      secAdjustLabel: '秒数を指定',
-      customArrivalLabel: '分後に到着を指定',
-      customArrivalSuffix: '分後に到着',
+      prepLabel: '準備時間',
+      prepUnit: '分',
       calcStartBtn: '集結開始時刻を計算',
       assemblyDurationLabel: '集結時間',
       assemblyOption: (n) => `${n}分`,
+      durationUnit: '分',
       leadersTitle: 'ラリーリーダー',
       resultsTitle: '各ラリーリーダーの集結開始時刻',
       copyBtn: '時刻をコピー',
       copyToast: 'コピーしました',
       addLeaderBtn: '＋ ラリーリーダーを追加',
+      undoText: (name) => `「${name}」を削除しました`,
+      undoBtn: '元に戻す',
+      dismissBtn: '閉じる',
       addDestBtn: '＋ 目的地を追加',
       emptyDest: '目的地がまだありません。上のボタンから追加してください。',
       marchLabel: '行軍時間',
@@ -247,13 +263,13 @@
       secAria: '秒',
       footer: '',
       infoParagraphs: [
-        'ラリーリーダー名と目的地までの行軍時間を入力し、「集結開始時刻を計算」ボタンを押します。',
-        'ボタンを押すと現在時刻+集結時間+1分後にラリーリーダー全員が同時に到着するよう集結開始時刻を計算し表示します。',
+        '# 使い方',
+        'ラリーリーダー名・集結時間・目的地までの行軍時間を入力し、「集結開始時刻を計算」ボタンを押します。到着時間は設定不要です。',
+        'ボタンを押すと現在時刻と入力した数値をもとにラリーリーダー全員が同時に到着するよう集結開始時刻を計算・表示します。',
+        '到着時刻\n=現在時刻+(集結時間+行軍時間)+準備時間\n(集結時間+行軍時間は一番長いラリーリーダーのものを参照)',
         '表示された時刻は「時刻をコピー」ボタンでコピーしチャットで知らせることができます。',
-        '「N分後に到着」にチェックを入れた場合、現在時刻+N分後に到着するよう計算されます。\nラリーリーダーの行軍時間が1分を超える場合に使用してください。',
-        '「秒数を指定」にチェックを入れた場合、最初に集結を開始するラリーリーダーの時刻(秒数)を指定することができます。\nキリがいいタイミングにしたい場合に使用してください。',
-        '一部ラリーリーダーの到着時間をずらしたい場合は「遅延」にチェックを入れ、ずらす時間を指定してください。',
-        '入力内容はこの端末に保存されます。',
+        '一部ラリーリーダーの到着時間を遅らせたい場合は「遅延」にチェックを入れ、遅延時間を指定してください。',
+        '入力内容はそれぞれの端末に保存されます。',
       ],
       defaultLeader: (n) => `ラリーリーダー${n}`,
       shareHeader: (name) => `${name ? name + ' ' : ''}集結開始時間`,
@@ -264,18 +280,22 @@
       subtitle: 'Kingshot March Calculator (UTC)',
       themeToggle: 'Toggle theme',
       arrivalLabel: 'Target Arrival Time',
+      arrivalNote: '(no need to set)',
       destNameHint: 'Enter destination name',
-      secAdjustLabel: 'Round seconds to',
-      customArrivalLabel: 'Set custom arrival offset',
-      customArrivalSuffix: 'minutes from now',
+      prepLabel: 'Preparation Time',
+      prepUnit: 'min',
       calcStartBtn: 'Calculate Rally Start Time',
       assemblyDurationLabel: 'Rally Duration',
       assemblyOption: (n) => `${n} min`,
+      durationUnit: '',
       leadersTitle: 'Rally Leaders',
       resultsTitle: 'Rally Start Time per Leader',
       copyBtn: 'Copy Times',
       copyToast: 'Copied',
       addLeaderBtn: '+ Add Rally Leader',
+      undoText: (name) => `Removed "${name}"`,
+      undoBtn: 'Undo',
+      dismissBtn: 'Dismiss',
       addDestBtn: '+ Add Destination',
       emptyDest: 'No destinations yet. Add one above.',
       marchLabel: 'March Time',
@@ -293,13 +313,13 @@
       secAria: 'Seconds',
       footer: '',
       infoParagraphs: [
-        'Enter each Rally Leader\u2019s name and their march time to the destination, then press "Calculate Rally Start Time."',
-        'Pressing the button calculates and displays Rally Start Time per Leader so everyone arrives together at current time + rally duration + 1 minute.',
+        '# How to use',
+        'Enter each Rally Leader\u2019s name, rally duration, and march time to the destination, then press "Calculate Rally Start Time." You don\u2019t need to set the arrival time.',
+        'Pressing the button calculates and displays Rally Start Time per Leader based on the current time and the values you entered, so everyone arrives together.',
+        'Arrival time\n= current time + (rally duration + march time) + preparation time\n(The longest rally duration + march time among the Rally Leaders is used.)',
         'You can copy the displayed times with "Copy Times" and share them in chat.',
-        'If you check "N minutes from now," the arrival time is calculated as current time + N minutes.\nUse this when a Rally Leader\u2019s march time is longer than 1 minute.',
-        'If "Round seconds to" is checked, you can set the seconds value of the first Rally Leader to start assembling.\nUse this when you want a clean, round time.',
-        'If you want to delay a specific Rally Leader\u2019s arrival, check "Delay" and enter how much to delay it by.',
-        'Your input is saved on this device.',
+        'If you want to delay a specific Rally Leader\u2019s arrival, check "Delay" and enter the delay time.',
+        'Your input is saved on each device.',
       ],
       defaultLeader: (n) => `Rally Leader ${n}`,
       shareHeader: (name) => `${name ? name + ' ' : ''}Rally Start Time`,
@@ -323,7 +343,10 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.destinations)) return parsed;
+        if (parsed && Array.isArray(parsed.destinations)) {
+          parsed.destinations.forEach(d => { d.leaders = (d.leaders || []).filter(x => !x.removed); });
+          return parsed;
+        }
       }
     } catch (e) { /* storage unavailable, use defaults */ }
     const lang = 'en';
@@ -332,10 +355,10 @@
       lang,
       destinations: [
         {
-          id: cryptoId(), name: DEFAULT_DEST_NAME, targetArrival: null, assemblyMin: 5, secAdjustEnabled: false, secAdjustValue: 0,
+          id: cryptoId(), name: DEFAULT_DEST_NAME, targetArrival: null,
           leaders: [
-            { id: cryptoId(), name: '', m: 0, s: 30, checked: true, delayEnabled: false, delayM: 0, delayS: 0 },
-            { id: cryptoId(), name: '', m: 0, s: 30, checked: true, delayEnabled: false, delayM: 0, delayS: 0 }
+            { id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 },
+            { id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 }
           ]
         }
       ]
@@ -378,7 +401,7 @@
     let ms = targetArrival.getTime();
     if (p.delayEnabled) ms += delaySeconds(p) * 1000;
     ms -= marchSeconds(p) * 1000;
-    ms -= (Number(assemblyMin) || 0) * 60000;
+    ms -= Math.round((Number(assemblyMin) || 0) * 60) * 1000;
     return new Date(ms);
   }
 
@@ -435,43 +458,19 @@
     el.className = 'dest-card';
 
     el.innerHTML = `
-      <label class="label">${tr.destNameHint}</label>
-      <div class="dest-top">
-        <input class="dest-name-input" type="text" value="${escapeAttr(dest.name)}" maxlength="30" placeholder="${tr.destNamePlaceholder}" aria-label="${tr.destNameAria}">
+      <div class="dest-top" style="justify-content:flex-end;">
         <button class="dest-remove-btn" type="button" aria-label="${tr.removeAria}">×</button>
       </div>
-      <label class="label">${tr.arrivalLabel}<span class="utc-badge">UTC</span></label>
+      <label class="label">${tr.arrivalLabel}<span class="utc-badge">UTC</span><span class="label-note">${tr.arrivalNote}</span></label>
       <input type="time" class="arrival-input" step="1">
 
-      <div class="customarrival-row">
-        <input type="checkbox" class="customarrival-check" aria-label="${tr.customArrivalLabel}">
-        <div class="time-field"><input type="number" min="0" max="999" value="6" class="customarrival-value" aria-label="${tr.minAria}"></div>
-        <span>${tr.customArrivalSuffix}</span>
+      <div class="prep-row">
+        <span>${tr.prepLabel}</span>
+        <div class="time-field"><input type="number" min="0" step="any" inputmode="decimal" value="1" class="prep-value" aria-label="${tr.prepLabel}"><span>${tr.prepUnit}</span></div>
       </div>
 
       <div class="add-row">
         <button class="btn wine calc-start-btn" type="button">${tr.calcStartBtn}</button>
-      </div>
-
-      <div class="secadjust-row">
-        <label class="delay-toggle">
-          <input type="checkbox" class="secadjust-check">
-          <span>${tr.secAdjustLabel}</span>
-        </label>
-        <div class="time-field"><input type="number" min="0" max="59" value="0" class="secadjust-value" aria-label="${tr.secAria}"><span>${tr.secUnit}</span></div>
-        <button class="chip mini secadjust-quick" data-sec="0" type="button">0${tr.secUnit}</button>
-        <button class="chip mini secadjust-quick" data-sec="30" type="button">30${tr.secUnit}</button>
-      </div>
-
-      <div class="assembly-block">
-        <label class="label">${tr.assemblyDurationLabel}</label>
-        <div class="quick-row duration-quick">
-          <button class="chip" data-assembly="1" type="button">${tr.assemblyOption(1)}</button>
-          <button class="chip" data-assembly="2" type="button">${tr.assemblyOption(2)}</button>
-          <button class="chip" data-assembly="3" type="button">${tr.assemblyOption(3)}</button>
-          <button class="chip" data-assembly="4" type="button">${tr.assemblyOption(4)}</button>
-          <button class="chip" data-assembly="5" type="button">${tr.assemblyOption(5)}</button>
-        </div>
       </div>
 
       <div class="results-block">
@@ -497,22 +496,16 @@
     `;
     destinationsWrap.appendChild(el);
 
-    const destNameInput = el.querySelector('.dest-name-input');
     const removeDestBtn = el.querySelector('.dest-remove-btn');
     const arrivalInput = el.querySelector('.arrival-input');
     const calcStartBtn = el.querySelector('.calc-start-btn');
-    const customArrivalCheck = el.querySelector('.customarrival-check');
-    const customArrivalValue = el.querySelector('.customarrival-value');
-    const secAdjustCheck = el.querySelector('.secadjust-check');
-    const secAdjustValue = el.querySelector('.secadjust-value');
-    const durationQuick = el.querySelector('.duration-quick');
+    const prepValue = el.querySelector('.prep-value');
     const leaderCardsWrap = el.querySelector('.leader-cards');
     const leaderResultsWrap = el.querySelector('.leader-results');
     const addLeaderBtn = el.querySelector('.add-leader-btn');
     const copyBtnInner = el.querySelector('.copy-btn-inner');
     const copyToastInner = el.querySelector('.copy-toast');
 
-    destNameInput.addEventListener('input', (e) => { dest.name = e.target.value; saveState(); });
     removeDestBtn.addEventListener('click', () => {
       state.destinations = state.destinations.filter(d => d.id !== dest.id);
       saveState(); renderAll();
@@ -533,89 +526,43 @@
       saveState(); renderResults();
     });
 
-    if (dest.customArrivalEnabled === undefined) dest.customArrivalEnabled = false;
-    if (dest.customArrivalMin === undefined) dest.customArrivalMin = 6;
-    customArrivalCheck.checked = dest.customArrivalEnabled;
-    customArrivalValue.value = dest.customArrivalMin;
-    customArrivalCheck.addEventListener('change', (e) => {
-      dest.customArrivalEnabled = e.target.checked;
-      saveState();
-    });
-    customArrivalValue.addEventListener('input', (e) => {
-      dest.customArrivalMin = e.target.value;
+    if (dest.prepMin === undefined) dest.prepMin = 1;
+    prepValue.value = dest.prepMin;
+    prepValue.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      dest.prepMin = isNaN(v) || v < 0 ? 0 : v;
       saveState();
     });
 
     calcStartBtn.addEventListener('click', () => {
-      if (dest.assemblyMin === undefined) dest.assemblyMin = 5;
-      const addMin = dest.customArrivalEnabled
-        ? (Number(dest.customArrivalMin) || 0)
-        : dest.assemblyMin + 1;
-      const d = new Date(Date.now() + addMin * 60000);
-      d.setMilliseconds(0);
-      const val = toTimeValue(d);
+      // Only leaders that are checked take part in the calculation (fall back to all if none are checked).
+      const activeLeaders = dest.leaders.filter(p => !p.removed);
+      const checkedLeaders = activeLeaders.filter(p => p.checked);
+      const leaders = checkedLeaders.length ? checkedLeaders : activeLeaders;
+
+      // Target arrival = now + (longest rally duration + march time among leaders) + preparation time.
+      const longestSec = leaders.length
+        ? Math.max(...leaders.map(p => (Number(p.assemblyMin) || 0) * 60 + marchSeconds(p)))
+        : 5 * 60;
+      const offsetSec = longestSec + (Number(dest.prepMin) || 0) * 60;
+      const target = new Date(Date.now() + Math.round(offsetSec) * 1000);
+      target.setMilliseconds(0);
+
+      const val = toTimeValue(target);
       arrivalInput.value = val;
       dest.targetArrival = val;
       saveState(); renderResults();
     });
 
-    if (dest.secAdjustEnabled === undefined) dest.secAdjustEnabled = false;
-    if (dest.secAdjustValue === undefined) dest.secAdjustValue = 0;
-    secAdjustCheck.checked = dest.secAdjustEnabled;
-    secAdjustValue.value = dest.secAdjustValue;
-    secAdjustCheck.addEventListener('change', (e) => {
-      dest.secAdjustEnabled = e.target.checked;
-      saveState(); renderResults();
-    });
-    secAdjustValue.addEventListener('input', (e) => {
-      dest.secAdjustValue = e.target.value;
-      saveState(); renderResults();
-    });
-    el.querySelectorAll('.secadjust-quick').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const val = Number(btn.dataset.sec);
-        secAdjustValue.value = val;
-        dest.secAdjustValue = val;
-        saveState(); renderResults();
-      });
-    });
-
-    // Earliest-starting leader's rally-start seconds are rounded forward (never earlier)
-    // to the specified value, and the same shift is applied to every leader so the
-    // whole schedule stays in sync.
-    function getEffectiveTargetArrival(rawTarget) {
-      if (!rawTarget || !dest.secAdjustEnabled) return rawTarget;
-      let earliest = null;
-      dest.leaders.forEach((p) => {
-        const s = collectionStartFor(rawTarget, dest.assemblyMin, p);
-        if (s && (!earliest || s.getTime() < earliest.getTime())) earliest = s;
-      });
-      if (!earliest) return rawTarget;
-      const desiredSec = ((Number(dest.secAdjustValue) || 0) % 60 + 60) % 60;
-      const currentSec = earliest.getUTCSeconds();
-      const delta = ((desiredSec - currentSec) % 60 + 60) % 60;
-      return new Date(rawTarget.getTime() + delta * 1000);
-    }
-
-    if (dest.assemblyMin === undefined) dest.assemblyMin = 5;
-    durationQuick.querySelectorAll('.chip').forEach((chip) => {
-      chip.classList.toggle('active', Number(chip.dataset.assembly) === dest.assemblyMin);
-      chip.addEventListener('click', () => {
-        dest.assemblyMin = Number(chip.dataset.assembly);
-        durationQuick.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
-        saveState(); renderResults();
-      });
-    });
-
     function renderResults() {
       const tr2 = t();
       leaderResultsWrap.innerHTML = '';
-      const targetArrival = getEffectiveTargetArrival(resolveTimeValue(arrivalInput.value));
+      const targetArrival = resolveTimeValue(arrivalInput.value);
       const rows = dest.leaders.map((p, idx) => {
         const displayName = p.name || tr2.defaultLeader(idx + 1);
-        const start = targetArrival ? collectionStartFor(targetArrival, dest.assemblyMin, p) : null;
-        return { displayName, start };
-      });
+        const start = targetArrival ? collectionStartFor(targetArrival, p.assemblyMin, p) : null;
+        return { displayName, start, checked: p.checked, removed: p.removed };
+      }).filter(r => r.checked && !r.removed);
       if (targetArrival) {
         rows.sort((a, b) => a.start.getTime() - b.start.getTime());
       }
@@ -631,11 +578,34 @@
     function renderLeaders() {
       const tr2 = t();
       leaderCardsWrap.innerHTML = '';
-      dest.leaders.forEach((p) => {
+      dest.leaders.forEach((p, pIdx) => {
+        if (p.removed) {
+          const ph = document.createElement('div');
+          ph.className = 'leader-removed';
+          const label = document.createElement('span');
+          label.className = 'undo-text';
+          label.textContent = tr2.undoText(p.name || tr2.defaultLeader(pIdx + 1));
+          const btns = document.createElement('div');
+          btns.className = 'undo-actions';
+          const undo = document.createElement('button');
+          undo.type = 'button'; undo.className = 'btn small primary'; undo.textContent = tr2.undoBtn;
+          undo.addEventListener('click', () => { p.removed = false; saveState(); renderLeaders(); renderResults(); });
+          const dismiss = document.createElement('button');
+          dismiss.type = 'button'; dismiss.className = 'btn small'; dismiss.textContent = tr2.dismissBtn;
+          dismiss.addEventListener('click', () => {
+            dest.leaders = dest.leaders.filter(x => x.id !== p.id);
+            saveState(); renderLeaders(); renderResults();
+          });
+          btns.appendChild(undo); btns.appendChild(dismiss);
+          ph.appendChild(label); ph.appendChild(btns);
+          leaderCardsWrap.appendChild(ph);
+          return;
+        }
         if (p.checked === undefined) p.checked = true;
         if (p.delayEnabled === undefined) p.delayEnabled = false;
         if (p.delayM === undefined) p.delayM = 0;
         if (p.delayS === undefined) p.delayS = 0;
+        if (p.assemblyMin === undefined) p.assemblyMin = 5;
         const card = document.createElement('div');
         card.className = 'leader-card';
         card.innerHTML = `
@@ -648,6 +618,15 @@
             <span class="march-label">${tr2.marchLabel}</span>
             <div class="time-field"><input type="number" min="0" max="99" value="${p.m}" class="f-m" aria-label="${tr2.minAria}"><span>${tr2.minUnit}</span></div>
             <div class="time-field"><input type="number" min="0" max="59" value="${p.s}" class="f-s" aria-label="${tr2.secAria}"><span>${tr2.secUnit}</span></div>
+          </div>
+          <div class="duration-row">
+            <span class="duration-label">${tr2.assemblyDurationLabel}</span>
+            <div class="time-field"><input type="number" min="0" step="any" inputmode="decimal" value="${p.assemblyMin}" class="f-asm" aria-label="${tr2.assemblyDurationLabel}">${tr2.durationUnit ? `<span>${tr2.durationUnit}</span>` : ''}</div>
+            <div class="quick-row leader-duration-quick" style="margin-top:0;">
+              <button class="chip mini" data-assembly="1" type="button">${tr2.assemblyOption(1)}</button>
+              <button class="chip mini" data-assembly="3" type="button">${tr2.assemblyOption(3)}</button>
+              <button class="chip mini" data-assembly="5" type="button">${tr2.assemblyOption(5)}</button>
+            </div>
           </div>
           <div class="delay-row">
             <label class="delay-toggle">
@@ -664,11 +643,31 @@
         card.querySelector('.name-input').addEventListener('input', (e) => { p.name = e.target.value; saveState(); renderResults(); });
         card.querySelector('.f-m').addEventListener('input', (e) => { p.m = e.target.value; saveState(); renderResults(); });
         card.querySelector('.f-s').addEventListener('input', (e) => { p.s = e.target.value; saveState(); renderResults(); });
+        const durationChips = card.querySelectorAll('.leader-duration-quick .chip');
+        const asmInput = card.querySelector('.f-asm');
+        const refreshDurationChips = () => {
+          durationChips.forEach(c => c.classList.toggle('active', Number(c.dataset.assembly) === Number(p.assemblyMin)));
+        };
+        refreshDurationChips();
+        durationChips.forEach((chip) => {
+          chip.addEventListener('click', () => {
+            p.assemblyMin = Number(chip.dataset.assembly);
+            asmInput.value = p.assemblyMin;
+            refreshDurationChips();
+            saveState(); renderResults();
+          });
+        });
+        asmInput.addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          p.assemblyMin = isNaN(v) || v < 0 ? 0 : v;
+          refreshDurationChips();
+          saveState(); renderResults();
+        });
         card.querySelector('.delay-check').addEventListener('change', (e) => { p.delayEnabled = e.target.checked; saveState(); renderResults(); });
         card.querySelector('.f-dm').addEventListener('input', (e) => { p.delayM = e.target.value; saveState(); renderResults(); });
         card.querySelector('.f-ds').addEventListener('input', (e) => { p.delayS = e.target.value; saveState(); renderResults(); });
         card.querySelector('.remove-btn').addEventListener('click', () => {
-          dest.leaders = dest.leaders.filter(x => x.id !== p.id);
+          p.removed = true;   // soft delete: shown as an "undo" row in the same place
           saveState(); renderLeaders(); renderResults();
         });
       });
@@ -676,32 +675,35 @@
 
     addLeaderBtn.addEventListener('click', () => {
       const tr2 = t();
-      dest.leaders.push({ id: cryptoId(), name: '', m: 0, s: 30, checked: true, delayEnabled: false, delayM: 0, delayS: 0 });
+      dest.leaders.push({ id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 });
       saveState(); renderLeaders(); renderResults();
     });
 
     copyBtnInner.addEventListener('click', () => {
       const tr2 = t();
-      const targetArrival = getEffectiveTargetArrival(resolveTimeValue(arrivalInput.value));
+      const targetArrival = resolveTimeValue(arrivalInput.value);
       const lines = [];
-      lines.push(tr2.shareHeader(dest.name));
-      dest.leaders.forEach((p) => {
-        if (!targetArrival || !p.checked) return;
-        const start = collectionStartFor(targetArrival, dest.assemblyMin, p);
-        lines.push(tr2.shareCollectionStart(p.name, formatUTC(start)));
+      lines.push(tr2.shareHeader(''));
+      const entries = dest.leaders
+        .filter(p => targetArrival && p.checked && !p.removed)
+        .map(p => ({ name: p.name, start: collectionStartFor(targetArrival, p.assemblyMin, p) }))
+        .sort((a, b) => a.start.getTime() - b.start.getTime());
+      entries.forEach(({ name, start }) => {
+        lines.push(tr2.shareCollectionStart(name, formatUTC(start)));
       });
       copyToClipboard(lines.join('\n'), copyToastInner);
     });
 
     renderLeaders();
     renderResults();
+   
   }
 
   document.getElementById('addDest').addEventListener('click', () => {
     const tr = t();
     state.destinations.push({
-      id: cryptoId(), name: '', targetArrival: null, assemblyMin: 5, secAdjustEnabled: false, secAdjustValue: 0,
-      leaders: [{ id: cryptoId(), name: '', m: 0, s: 30, checked: true, delayEnabled: false, delayM: 0, delayS: 0 }]
+      id: cryptoId(), name: '', targetArrival: null,
+      leaders: [{ id: cryptoId(), name: '', m: 0, s: 30, assemblyMin: 5, checked: true, delayEnabled: false, delayM: 0, delayS: 0 }]
     });
     saveState(); renderAll();
   });
@@ -726,7 +728,7 @@
   const infoClose = document.getElementById('infoClose');
   function openInfo() {
     const tr = t();
-    infoBody.innerHTML = (tr.infoParagraphs || []).map(p => `<p>${escapeAttr(p)}</p>`).join('');
+    infoBody.innerHTML = (tr.infoParagraphs || []).map(p => p.startsWith('# ') ? `<h4>${escapeAttr(p.slice(2))}</h4>` : `<p>${escapeAttr(p)}</p>`).join('');
     infoModal.style.display = 'flex';
   }
   function closeInfo() { infoModal.style.display = 'none'; }
