@@ -100,6 +100,8 @@
 
   .prep-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--ink-dim); }
   .prep-row .time-field input { width: 64px; }
+  .secadj-toggle { display: inline-flex; align-items: center; gap: 6px; }
+  .secadj-check { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--gold); cursor: pointer; }
 
   .assembly-block { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 
@@ -234,6 +236,7 @@
       destNameHint: '目的地名を入力',
       prepLabel: '準備時間',
       prepUnit: '分',
+      secAdjLabel: '秒数調整',
       calcStartBtn: '集結開始時刻を計算',
       assemblyDurationLabel: '集結時間',
       assemblyOption: (n) => `${n}分`,
@@ -284,6 +287,7 @@
       destNameHint: 'Enter destination name',
       prepLabel: 'Preparation Time',
       prepUnit: 'min',
+      secAdjLabel: 'Adjust Seconds',
       calcStartBtn: 'Calculate Rally Start Time',
       assemblyDurationLabel: 'Rally Duration',
       assemblyOption: (n) => `${n} min`,
@@ -469,6 +473,11 @@
         <div class="time-field"><input type="number" min="0" step="any" inputmode="decimal" value="1" class="prep-value" aria-label="${tr.prepLabel}"><span>${tr.prepUnit}</span></div>
       </div>
 
+      <div class="prep-row">
+        <label class="secadj-toggle"><input type="checkbox" class="secadj-check" aria-label="${tr.secAdjLabel}"><span>${tr.secAdjLabel}</span></label>
+        <div class="time-field"><input type="number" min="0" max="59" step="1" inputmode="numeric" value="0" class="secadj-value" aria-label="${tr.secAdjLabel}"><span>${tr.secUnit}</span></div>
+      </div>
+
       <div class="add-row">
         <button class="btn wine calc-start-btn" type="button">${tr.calcStartBtn}</button>
       </div>
@@ -500,6 +509,8 @@
     const arrivalInput = el.querySelector('.arrival-input');
     const calcStartBtn = el.querySelector('.calc-start-btn');
     const prepValue = el.querySelector('.prep-value');
+    const secAdjCheck = el.querySelector('.secadj-check');
+    const secAdjValue = el.querySelector('.secadj-value');
     const leaderCardsWrap = el.querySelector('.leader-cards');
     const leaderResultsWrap = el.querySelector('.leader-results');
     const addLeaderBtn = el.querySelector('.add-leader-btn');
@@ -534,6 +545,17 @@
       saveState();
     });
 
+    if (dest.secAdjEnabled === undefined) dest.secAdjEnabled = false;
+    if (dest.secAdjSec === undefined) dest.secAdjSec = 0;
+    secAdjCheck.checked = dest.secAdjEnabled;
+    secAdjValue.value = dest.secAdjSec;
+    secAdjCheck.addEventListener('change', (e) => { dest.secAdjEnabled = e.target.checked; saveState(); });
+    secAdjValue.addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      dest.secAdjSec = isNaN(v) ? 0 : ((v % 60) + 60) % 60;
+      saveState();
+    });
+
     calcStartBtn.addEventListener('click', () => {
       // Only leaders that are checked take part in the calculation (fall back to all if none are checked).
       const activeLeaders = dest.leaders.filter(p => !p.removed);
@@ -545,8 +567,21 @@
         ? Math.max(...leaders.map(p => (Number(p.assemblyMin) || 0) * 60 + marchSeconds(p)))
         : 5 * 60;
       const offsetSec = longestSec + (Number(dest.prepMin) || 0) * 60;
-      const target = new Date(Date.now() + Math.round(offsetSec) * 1000);
+      let target = new Date(Date.now() + Math.round(offsetSec) * 1000);
       target.setMilliseconds(0);
+
+      // Seconds adjustment: round the earliest rally start forward so its seconds equal the
+      // specified value (e.g. 13:24:24 with 0 -> 13:25:00). Every leader shifts by the same amount.
+      if (dest.secAdjEnabled && leaders.length) {
+        let earliest = null;
+        leaders.forEach((p) => {
+          const st = collectionStartFor(target, p.assemblyMin, p);
+          if (!earliest || st.getTime() < earliest.getTime()) earliest = st;
+        });
+        const want = ((Number(dest.secAdjSec) || 0) % 60 + 60) % 60;
+        const delta = ((want - earliest.getUTCSeconds()) % 60 + 60) % 60;
+        target = new Date(target.getTime() + delta * 1000);
+      }
 
       const val = toTimeValue(target);
       arrivalInput.value = val;
